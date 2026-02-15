@@ -8,19 +8,24 @@ if ! pkg-config --exists portaudio-2.0; then
     exit 1
 fi
 
+echo "Initializing git submodules..."
+git submodule update --init --recursive
+
 echo "Building whisper.cpp with CUDA support..."
-
-# Clone whisper.cpp if not present
-if [ ! -d "whisper.cpp" ]; then
-    git clone https://github.com/ggerganov/whisper.cpp.git
-fi
-
 cd whisper.cpp
 
-# Build with CUDA support
-WHISPER_CUDA=1 make -j
+# Clean previous build
+rm -rf build
 
-# Download base model if not present
+# Build with CUDA support using CMake
+mkdir -p build
+cd build
+cmake .. -DWHISPER_CUDA=ON -DGGML_CUDA=1
+cmake --build . -j 3
+
+cd ..
+
+# Download medium model if not present
 if [ ! -f "models/ggml-medium.bin" ]; then
     if [ -f "models/download-ggml-model.sh" ]; then
         bash ./models/download-ggml-model.sh medium
